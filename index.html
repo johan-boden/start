@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Startpage Bookmarks</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --block: #21262d;
+      --block-hover: #30363d;
+      --accent: #2f81f7;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --danger: #f85149;
+      --radius: 12px;
+      --shadow: 0 4px 16px #0006;
+      --fab-size: 56px;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    h1 {
+      text-align: center;
+      font-weight: 400;
+      margin-top: 1.5em;
+      margin-bottom: 0.5em;
+      color: var(--text);
+      letter-spacing: 0.02em;
+    }
+    #container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5em;
+      padding: 2em;
+      justify-content: center;
+      margin-bottom: 120px; /* leave space for foldout */
+      transition: margin-bottom 0.3s;
+    }
+    .block {
+      background: var(--block);
+      color: var(--text);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 200px;
+      height: 130px;
+      padding: 1.1em;
+      cursor: grab;
+      position: relative;
+      border: 1px solid var(--border);
+      transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+      user-select: none;
+    }
+    .block:hover {
+      background: var(--block-hover);
+      box-shadow: 0 6px 24px #0007;
+      transform: translateY(-2px) scale(1.02);
+      z-index: 2;
+    }
+    .block.dragging {
+      opacity: 0.5;
+      box-shadow: 0 8px 32px #000a;
+      transform: scale(1.04);
+      z-index: 10;
+    }
+    .block a {
+      font-weight: 500;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 1.05em;
+      margin-bottom: 0.3em;
+      word-break: break-word;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 0.1em;
+      transition: color 0.2s;
+    }
+    .block a:hover { color: var(--accent); }
+    .block .actions {
+      display: flex;
+      gap: 0.5em;
+      justify-content: flex-end;
+      margin-top: 0.6em;
+    }
+    .block .actions button {
+      background: none;
+      color: var(--muted);
+      border: none;
+      font-size: 1.07em;
+      padding: 0.12em 0.45em;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .block .actions button:hover {
+      background: var(--block-hover);
+      color: var(--accent);
+    }
+    .block .actions button[data-del]:hover {
+      color: var(--danger);
+      background: var(--block-hover);
+    }
+    .block input, .block input[type="color"] {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 100%;
+      font-size: 1em;
+      margin-bottom: 0.3em;
+      padding: 0.5em;
+      box-sizing: border-box;
+    }
+    /* Floating Action Button */
+    #fab {
+      position: fixed;
+      right: 32px;
+      bottom: 32px;
+      background: var(--accent);
+      color: #fff;
+      width: var(--fab-size);
+      height: var(--fab-size);
+      border-radius: 50%;
+      box-shadow: 0 2px 12px #0007;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2em;
+      cursor: pointer;
+      z-index: 1000;
+      border: none;
+      transition: background 0.2s, transform 0.2s;
+    }
+    #fab:hover {
+      background: #388bfd;
+      transform: scale(1.08);
+    }
+    /* Foldout Panel */
+    #foldout {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -2px 16px #0007;
+      border-radius: var(--radius) var(--radius) 0 0;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 1.5em;
+      transform: translateY(100%);
+      transition: transform 0.38s cubic-bezier(.65,-0.27,.49,1.27);
+      z-index: 999;
+      opacity: 0.98;
+    }
+    #foldout.open {
+      transform: translateY(0);
+    }
+    #foldout-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1em;
+      padding: 1.5em 0;
+      align-items: stretch;
+    }
+    #addForm {
+      display: flex;
+      gap: 1em;
+      align-items: center;
+    }
+    #addForm input {
+      background: var(--block);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.6em;
+      font-size: 1em;
+    }
+    #addForm input[type="color"] { padding: 0.2em; border: none; background: none; }
+    #addForm button, #fileActions button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1em;
+      padding: 0.6em 1.3em;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #addForm button:hover, #fileActions button:hover {
+      background: #388bfd;
+    }
+    #fileActions {
+      display: flex;
+      gap: 1em;
+      align-items: center;
+    }
+    #fileActions input[type="file"] {
+      background: none;
+      color: var(--muted);
+      border: none;
+      padding: 0;
+    }
+    #foldout .foldout-header {
+      text-align: center;
+      font-size: 1.05em;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 0.6em;
+      letter-spacing: 0.03em;
+      user-select: none;
+    }
+    /* Overlay when foldout is open */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: #000c;
+      z-index: 998;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    #overlay.open {
+      display: block;
+      opacity: 1;
+    }
+    @media (max-width: 600px) {
+      #container { padding: 1em; gap: 1em; }
+      .block { width: 100%; min-width: 180px; max-width: 100%; }
+      #foldout { max-width: 98vw; padding: 0 0.6em; }
+      #foldout-content { padding: 0.8em 0; }
+      #fab { right: 18px; bottom: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Startpage Bookmarks</h1>
+  <div id="container"></div>
+  <button id="fab" title="Show bookmark controls">+</button>
+  <div id="overlay"></div>
+  <div id="foldout">
+    <div class="foldout-header">Bookmark Controls</div>
+    <div id="foldout-content">
+      <form id="addForm">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="url" id="url" placeholder="URL" required>
+        <input type="color" id="color" value="#2f81f7">
+        <button type="submit">Add</button>
+      </form>
+      <div id="fileActions">
+        <button id="exportBtn">Export Bookmarks</button>
+        <input type="file" id="importFile" accept=".json">
+        <button id="importBtn">Import Bookmarks</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Bookmarks sorted newest first
+    let bookmarks = JSON.parse(localStorage.getItem('bookmarks') || '[]');
+    let dragIndex = null;
+
+    function save() {
+      localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+    }
+
+    function render() {
+      const container = document.getElementById('container');
+      container.innerHTML = '';
+      // Show newest first
+      bookmarks.slice().reverse().forEach((bm, idx) => {
+        // idx in reversed order, so real index is bookmarks.length-1-idx
+        const i = bookmarks.length - 1 - idx;
+        const block = document.createElement('div');
+        block.className = 'block';
+        block.draggable = true;
+        block.style.borderLeft = `8px solid ${bm.color || '#2f81f7'}`;
+        block.innerHTML = `
+          <a href="${bm.url}" target="_blank" title="${bm.url}">${bm.name}</a>
+          <div class="actions">
+            <button title="Edit" data-edit>Edit</button>
+            <button title="Delete" data-del>✕</button>
+          </div>
+        `;
+
+        block.addEventListener('dragstart', () => {
+          dragIndex = i;
+          block.classList.add('dragging');
+        });
+        block.addEventListener('dragend', () => {
+          dragIndex = null;
+          block.classList.remove('dragging');
+        });
+        block.addEventListener('dragover', e => e.preventDefault());
+        block.addEventListener('drop', e => {
+          e.preventDefault();
+          if (dragIndex !== null && dragIndex !== i) {
+            const moved = bookmarks.splice(dragIndex, 1)[0];
+            bookmarks.splice(i, 0, moved);
+            save();
+            render();
+          }
+        });
+
+        // Edit button
+        block.querySelector('[data-edit]').onclick = () => {
+          block.innerHTML = `
+            <input type="text" value="${bm.name}" id="editName">
+            <input type="url" value="${bm.url}" id="editUrl">
+            <input type="color" value="${bm.color}" id="editColor">
+            <div class="actions">
+              <button data-save>Save</button>
+              <button data-cancel>Cancel</button>
+            </div>
+          `;
+          block.querySelector('[data-save]').onclick = () => {
+            bm.name = block.querySelector('#editName').value;
+            bm.url = block.querySelector('#editUrl').value;
+            bm.color = block.querySelector('#editColor').value;
+            save();
+            render();
+          };
+          block.querySelector('[data-cancel]').onclick = render;
+        };
+
+        // Delete button
+        block.querySelector('[data-del]').onclick = () => {
+          if (confirm('Delete this bookmark?')) {
+            bookmarks.splice(i, 1);
+            save();
+            render();
+          }
+        };
+
+        container.appendChild(block);
+      });
+    }
+
+    document.getElementById('addForm').onsubmit = e => {
+      e.preventDefault();
+      const name = document.getElementById('name').value;
+      const url = document.getElementById('url').value;
+      const color = document.getElementById('color').value;
+      bookmarks.push({name, url, color});
+      save();
+      render();
+      e.target.reset();
+    };
+
+    // Export bookmarks as a flat file
+    document.getElementById('exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(bookmarks, null, 2)], {type: 'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bookmarks.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+
+    // Import bookmarks from flat file
+    document.getElementById('importBtn').onclick = () => {
+      const fileInput = document.getElementById('importFile');
+      const file = fileInput.files[0];
+      if (!file) {
+        alert('Please select a file first!');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            bookmarks = imported;
+            save();
+            render();
+          } else {
+            alert('Invalid format.');
+          }
+        } catch {
+          alert('Failed to parse file.');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // Foldout panel logic
+    const foldout = document.getElementById('foldout');
+    const fab = document.getElementById('fab');
+    const overlay = document.getElementById('overlay');
+    let foldoutOpen = false;
+
+    function openFoldout() {
+      foldout.classList.add('open');
+      overlay.classList.add('open');
+      foldoutOpen = true;
+      document.body.style.overflowY = 'hidden';
+    }
+    function closeFoldout() {
+      foldout.classList.remove('open');
+      overlay.classList.remove('open');
+      foldoutOpen = false;
+      document.body.style.overflowY = '';
+    }
+    fab.onclick = openFoldout;
+    overlay.onclick = closeFoldout;
+    window.addEventListener('keydown', e => {
+      if (foldoutOpen && (e.key === 'Escape' || e.key === 'Esc')) {
+        closeFoldout();
+      }
+    });
+
+    // Close foldout after add or import
+    document.getElementById('addForm').addEventListener('submit', closeFoldout);
+    document.getElementById('importBtn').addEventListener('click', closeFoldout);
+
+    render();
+  </script>
+</body>
+</html>
